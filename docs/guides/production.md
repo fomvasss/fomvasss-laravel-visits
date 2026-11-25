@@ -12,7 +12,7 @@ Collected from integrating the package into live projects. Each item is a decisi
 - [ ] **Geo provider** — the default HTTP chain makes one external request per uncached IP; MaxMind GeoLite2 is local ([Geo](../usage/geo-device.md#maxmind-geolite2))
 - [ ] **Office IPs** in `exclude_ips`
 - [ ] **`exclude_paths`** covers non-page routes of your app (Livewire, file downloads, health checks, admin)
-- [ ] **Full-page cache** — `Set-Cookie` ignored by the cache, beacon on cached pages ([Client integration](client-integration.md#full-page-http-caching))
+- [ ] **Full-page cache** — `Set-Cookie` hidden from cached responses (`*_hide_header`, not only `*_ignore_headers`), beacon on cached pages ([Client integration](client-integration.md#full-page-http-caching))
 - [ ] **Shared cache store** on several servers — geo results and the visitor budget use the default cache store
 
 ## Migrations

@@ -30,13 +30,25 @@ If pages are served from an nginx page cache (`fastcgi_cache`, `proxy_cache`), m
 
 **`TrackVisit` runs only on a cache miss.** A cache hit is served by nginx; Laravel never runs. Heavily cached pages are undercounted.
 
-**A cached `Set-Cookie` merges visitors.** `TrackVisit` sets the visitor cookie on the miss response. If nginx caches that response with its `Set-Cookie` header (the default unless told otherwise), the visitor id of whoever filled the cache is served to everyone who gets the cached page, until it expires — unrelated people become one visitor. Strip it:
+**A cached `Set-Cookie` merges visitors.** `TrackVisit` sets the visitor cookie on the miss response. By default nginx does not cache a response that carries `Set-Cookie` at all. Page caches for Laravel usually turn that off with `fastcgi_ignore_headers Set-Cookie` / `proxy_ignore_headers Set-Cookie`, because every Laravel response sets the session and `XSRF-TOKEN` cookies. That directive only lets the response be cached — **the `Set-Cookie` header is stored with it and replayed on every hit**. The visitor id of whoever filled the cache is then served to everyone who gets the cached page, until it expires — unrelated people become one visitor (and share one Laravel session).
+
+Check it: request a cached page twice and compare. Identical `Set-Cookie` values with an identical `expires` on two hits mean the header comes from the cache:
+
+```bash
+curl -s -o /dev/null -D - https://example.com/ | grep -iE '^x-cache|^set-cookie'
+```
+
+Ignoring the header is not enough; hide it as well:
 
 ```nginx
 fastcgi_ignore_headers Set-Cookie;
+fastcgi_hide_header Set-Cookie;
 # or behind proxy_pass:
 proxy_ignore_headers Set-Cookie;
+proxy_hide_header Set-Cookie;
 ```
+
+`*_hide_header` removes the header from every response of that location, cache miss and bypass included. Put it only on a location that serves the cached pages; on a catch-all location that also serves login or checkout it removes the session cookie there too. A page served this way sets no cookies: the first uncached request creates the session, so forms and AJAX calls on the cached page itself must not depend on the CSRF token baked into it.
 
 **Use the beacon for cached pages.** `visits.js` runs in the browser whether the HTML came from the cache or not, and `POST /visits/collect` is never cached (page caches only cache `GET`/`HEAD` by default). The beacon sends its `localStorage` id as `X-Visitor-Id`, which beats any cookie, so even a stale cached cookie doesn't corrupt tracking on this path. Call `Visits.trackPageView()` or set `autoTrackPageView: true`, and exclude these routes from `TrackVisit` (`exclude_paths`, or `auto_track = false`).
 
