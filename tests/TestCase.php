@@ -64,6 +64,7 @@ abstract class TestCase extends OrchestraTestCase
         Schema::create('test_orders', function ($table) {
             $table->id();
             $table->string('title')->nullable();
+            $table->json('attribution')->nullable();
             $table->timestamps();
         });
     }

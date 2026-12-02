@@ -14,7 +14,7 @@ Self-hosted аналітика для Laravel у твоїй власній БД:
 - **Асинхронно** — у запиті лише визначається visitor id; гео, детекція девайса й записи в БД — у job на черзі
 - **Три точки входу** — автоматичні перегляди (middleware), JSON-ендпоінт для JS beacon і мобільних застосунків, `Visits::track()` з PHP
 - **Ідентичність** — cookie, `X-Visitor-Id` від клієнта, повторне з'єднання залогінених юзерів на Bearer-token API, злиття при логіні або через `Visits::identify()`
-- **Атрибуція** — UTM/`ref` first touch і last touch, click ID рекламних платформ, пошукові запити
+- **Атрибуція** — UTM/`ref` first touch і last touch, click ID рекламних платформ, пошукові запити; за бажання — знімок у самій моделі конверсії (`orders.attribution`) для фільтрів і звітів в адмінці
 - **Дашборд** — Overview з картою сесій, Campaigns, Sessions, Visitors, Live, Whoami
 
 ## Вимоги

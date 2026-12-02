@@ -6,6 +6,7 @@
 |---|---|---|
 | `track(string $name, ?Model $eventable = null, ?array $meta = null, ?string $inheritFrom = null)` | `void` | Record an `action` event for the current request's visitor. Queues the visitor cookie and dispatches `RecordVisitJob`. No-op when `visits.enabled` is `false` |
 | `identify(Authenticatable $user)` | `void` | Link the current request's visitor to `$user` and fire `VisitorIdentified` — the `Login` merge without a login. No-op when disabled or when no visitor row exists yet for the id |
+| `attributionFor(Model $model, ?string $event = null)` | `?array` | Attribution snapshot of `$model`'s first conversion with `$event` (any when `null`) — the array the `StoresVisitAttribution` listener stores. Not saved. `null` without `HasVisits`, without such a conversion, or when its session/visitor was pruned |
 | `whoami(?Request $request = null, ?string $ip = null)` | `array` | Detection snapshot (IP, visitor id, User-Agent, bot, device, geo, locale, referrer, tracking params) for `$request` or the current request; `$ip` overrides the IP used for geo. Writes nothing. Works when disabled |
 
 ## `track()`
@@ -33,6 +34,16 @@ Visits::identify($user);
 ```
 
 Resolves the current visitor id like every entry point, then updates `visit_visitors.user_type`/`user_id` and, if the visitor's open session (within `session_timeout_minutes`) has no user yet, the session too. See [Visitor identity](../usage/identity.md#identifying-without-a-login).
+
+## `attributionFor()`
+
+```php
+$attribution = Visits::attributionFor($order, 'order.placed');
+$attribution['source'] ?? null;          // last touch: the session of the conversion
+$attribution['first']['source'] ?? null; // first touch: the visitor
+```
+
+See [Campaign attribution](../usage/attribution.md#storing-it-on-the-model).
 
 ## `whoami()`
 

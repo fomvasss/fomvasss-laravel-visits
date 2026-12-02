@@ -6,6 +6,8 @@ namespace Fomvasss\Visits;
 
 use Fomvasss\Visits\Jobs\RecordVisitJob;
 use Fomvasss\Visits\Models\Event;
+use Fomvasss\Visits\Models\Scopes\WithoutBotsScope;
+use Fomvasss\Visits\Support\AttributionSnapshot;
 use Fomvasss\Visits\Support\PayloadBuilder;
 use Fomvasss\Visits\Support\RequestInspector;
 use Fomvasss\Visits\Support\TokenResolver;
@@ -95,6 +97,26 @@ class VisitsManager
     public function identify(Authenticatable $user): void
     {
         $this->identityMerger->merge($user, $this->tokenResolver->resolve($this->request));
+    }
+
+    /**
+     * The attribution snapshot of $model's conversion — the same array the StoreVisitAttribution
+     * listener writes into a StoresVisitAttribution model, computed on demand and never saved.
+     * Takes the first conversion with $event (any name when null). Needs HasVisits on $model;
+     * null when there is no such conversion or its session/visitor was pruned. Useful to backfill
+     * the column on models converted before it existed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function attributionFor(Model $model, ?string $event = null): ?array
+    {
+        if (! method_exists($model, 'firstVisitEvent')) {
+            return null;
+        }
+
+        $first = $model->firstVisitEvent($event)->withoutGlobalScope(WithoutBotsScope::class)->first();
+
+        return $first ? AttributionSnapshot::fromEvent($first) : null;
     }
 
     /**

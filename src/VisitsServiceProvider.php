@@ -8,12 +8,14 @@ use Fomvasss\Visits\Console\AggregateCommand;
 use Fomvasss\Visits\Console\CloseStaleSessionsCommand;
 use Fomvasss\Visits\Console\PruneCommand;
 use Fomvasss\Visits\Console\SeedDemoCommand;
+use Fomvasss\Visits\Events\ConversionRecorded;
 use Fomvasss\Visits\Http\Controllers\CollectController;
 use Fomvasss\Visits\Http\Controllers\DashboardController;
 use Fomvasss\Visits\Http\Controllers\WhoAmIController;
 use Fomvasss\Visits\Http\Middleware\TrackVisit;
 use Fomvasss\Visits\Listeners\MergeVisitorIdentity;
 use Fomvasss\Visits\Listeners\ResetVisitorIdentity;
+use Fomvasss\Visits\Listeners\StoreVisitAttribution;
 use Fomvasss\Visits\Support\TokenResolver;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -174,5 +176,6 @@ class VisitsServiceProvider extends ServiceProvider
     {
         Event::listen(Login::class, MergeVisitorIdentity::class);
         Event::listen(Logout::class, ResetVisitorIdentity::class);
+        Event::listen(ConversionRecorded::class, StoreVisitAttribution::class);
     }
 }

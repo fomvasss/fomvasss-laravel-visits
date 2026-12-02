@@ -87,6 +87,10 @@ The `MorphOne` methods are `ofMany()` relations — call `->first()` or eager-lo
 
 Morph types are written with `getMorphClass()`, so `Relation::morphMap()` aliases match on reads.
 
+## `HasVisitAttribution` trait
+
+`Fomvasss\Visits\Concerns\HasVisitAttribution` — with `HasVisits` on a model that implements `StoresVisitAttribution`: the package writes the attribution snapshot of its first matching conversion into a JSON column and the trait casts it to `array`. Settings as properties: `$visitAttributionColumn` (default `attribution`), `$visitAttributionEvents` (default any conversion). See [Campaign attribution](../usage/attribution.md#storing-it-on-the-model).
+
 ## Factories
 
 `Visitor`, `Session` and `Event` have factories (`Fomvasss\Visits\Database\Factories\*`) for your own tests; they need `fakerphp/faker`.

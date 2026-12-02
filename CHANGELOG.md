@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-02
+
+### Added
+- Attribution stored on the converted model: implement `StoresVisitAttribution` with the `HasVisitAttribution` trait on a model (`Order`) and add a JSON column (`attribution` by default). On its first matching conversion (`$visitAttributionEvents`, default any) the package writes a snapshot of where the visitor came from — the session's UTM, `ref`, referrer, landing page, click IDs, device and country on the top level, the visitor's first touch under `first`. A later conversion (e.g. `order.paid` from a webhook) doesn't overwrite it; the copy survives `visits:prune`
+- `Visits::attributionFor($model, $event)` — the same snapshot computed from stored events without saving, e.g. to backfill models converted before the column existed
+
 ## [0.13.9] - 2026-10-07
 
 ### Fixed

@@ -22,6 +22,17 @@ public function resolve(mixed $user): ?string;
 
 Receives the user model linked to a visitor or session; the dashboard shows the result. Default: `Fomvasss\Visits\Support\Resolvers\DefaultUserDisplayNameResolver` (`$user->name ?? $user->email ?? null`). See [Custom models](../usage/customization.md#user-display-name).
 
+## `StoresVisitAttribution`
+
+`Fomvasss\Visits\Contracts\StoresVisitAttribution` — implemented by a host model, not configured. The `HasVisitAttribution` trait provides both methods (column from `$visitAttributionColumn`, default `attribution`; events from `$visitAttributionEvents`, default any).
+
+```php
+public function visitAttributionColumn(): string;
+public function storesVisitAttributionFor(string $event): bool;
+```
+
+On `ConversionRecorded` the package writes the attribution snapshot into that column of the event's model, if the column is still empty. See [Campaign attribution](../usage/attribution.md#storing-it-on-the-model).
+
 ## `TokenResolver`
 
 `Fomvasss\Visits\Support\TokenResolver` — a class, not an interface; replace it with a subclass through `token_resolver`. Bound in the container, so every consumer (`TrackVisit`, `CollectController`, `VisitsManager`, the auth listeners) gets the subclass.

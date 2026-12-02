@@ -14,7 +14,7 @@ Self-hosted, first-party analytics for Laravel: visitor, session and page-view t
 - **Async-first** — the request only resolves the visitor id; geo, device detection and writes run in a queued job
 - **Three entry points** — automatic page views (middleware), a JSON endpoint for the JS beacon and mobile apps, `Visits::track()` from PHP
 - **Identity** — cookie, client-supplied `X-Visitor-Id`, reconnection of logged-in users on Bearer-token APIs, merge on login or `Visits::identify()`
-- **Attribution** — UTM/`ref` first touch and last touch, ad click IDs, search keywords
+- **Attribution** — UTM/`ref` first touch and last touch, ad click IDs, search keywords; an optional snapshot on the converted model (`orders.attribution`) for admin filters and reports
 - **Conversions on your models** — `Visits::track('order.placed', $order)` and read it back from `$order`
 - **Dashboard** — Overview with a session map, Campaigns, Sessions, Visitors, Live map, Whoami
 - **Events** for every visit, conversion, new visitor, new session and identified user

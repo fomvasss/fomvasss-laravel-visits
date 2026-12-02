@@ -15,6 +15,7 @@ Notes:
 - All of them fire for bots too — check `is_bot` on the carried model when a listener should skip bot traffic.
 - `VisitRecorded` and `ConversionRecorded` are not fired for page views skipped by `page_views = first_only`.
 - `RecordVisitJob` fires `VisitorIdentified` (in the queue) when an authenticated tracked request links a visitor that had no user — including after a `Login` merge that found no visitor row yet. A visitor already linked doesn't fire it again ([Visitor identity](../usage/identity.md#linking-a-visitor-to-a-user)).
+- The package listens to `ConversionRecorded` itself only to store the [attribution snapshot](../usage/attribution.md#storing-it-on-the-model) on models implementing `StoresVisitAttribution`.
 - The package does not forward data anywhere itself. Use these events to send conversions to Meta CAPI, GA4, PostHog or a CRM.
 
 ```php

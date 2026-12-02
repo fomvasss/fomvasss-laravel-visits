@@ -13,7 +13,7 @@ Visitor   one row per browser/device — durable identity (cookie or client-supp
 - **Async-first** — the request only resolves the visitor id and dispatches `RecordVisitJob`; geo lookup, device/bot detection and all database writes run on the queue
 - **Three entry points** — automatic page views (`TrackVisit` middleware), a JSON endpoint for the JS beacon and mobile apps (`POST /visits/collect`), and `Visits::track()` from PHP
 - **Identity** — a long-lived cookie, a client-supplied `X-Visitor-Id` for SPAs and mobile apps, automatic reconnection of logged-in users on Bearer-token APIs, merge on `Login` or `Visits::identify()`
-- **Attribution** — UTM/`ref` first-touch on the visitor and last-touch on the session, ad click IDs (`gclid`, `fbclid`, ...), organic search keywords from the referrer
+- **Attribution** — UTM/`ref` first-touch on the visitor and last-touch on the session, ad click IDs (`gclid`, `fbclid`, ...), organic search keywords from the referrer; optionally a snapshot stored on the converted model itself
 - **Conversions on your models** — `Visits::track('order.placed', $order)` writes a polymorphic `eventable` relation you can read back from the order
 - **Geo, device, bot detection** — `stevebauman/location` (HTTP providers or a local MaxMind database) and `matomo/device-detector`; bots are recorded but hidden from reads by default
 - **Dashboard** — Overview with a session map, Campaigns, Sessions, Visitors, per-session/visitor detail, Live activity map (polling or SSE), Whoami
