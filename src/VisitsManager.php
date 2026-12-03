@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fomvasss\Visits;
 
+use Fomvasss\Visits\Jobs\IdentifyVisitorJob;
 use Fomvasss\Visits\Jobs\RecordVisitJob;
 use Fomvasss\Visits\Models\Event;
 use Fomvasss\Visits\Models\Scopes\WithoutBotsScope;
@@ -54,11 +55,7 @@ class VisitsManager
         $inheritedToken = null;
 
         $token = $this->tokenResolver->resolve($this->request, function () use ($eventable, $inheritFrom, &$inheritedToken) {
-            if (! $inheritFrom || ! $eventable || ! method_exists($eventable, 'latestVisitEvent')) {
-                return null;
-            }
-
-            return $inheritedToken = $eventable->latestVisitEvent($inheritFrom)->first()?->visitor?->token;
+            return $inheritedToken = $this->inheritedToken($eventable, $inheritFrom);
         });
 
         // the calling route may not have gone through TrackVisit (e.g. a POST-only checkout
@@ -93,10 +90,51 @@ class VisitsManager
      * listener (a security notification, fraud check, ...) into treating a mere form submission
      * as an authenticated sign-in. Use the real Login event (or let it fire on its own via
      * Auth::attempt()/Auth::login()) for actual authentication instead.
+     *
+     * When the visitor's row doesn't exist yet (its first RecordVisitJob is still queued), the
+     * link is queued too, on the visits queue. $eventable/$inheritFrom work as in track(): a
+     * request without its own identity (an API checkout of a frontend that sends no
+     * X-Visitor-Id) links the visitor of $eventable's latest $inheritFrom event instead.
      */
-    public function identify(Authenticatable $user): void
+    public function identify(Authenticatable $user, ?Model $eventable = null, ?string $inheritFrom = null): void
     {
-        $this->identityMerger->merge($user, $this->tokenResolver->resolve($this->request));
+        if (! config('visits.enabled', true)) {
+            return;
+        }
+
+        $inheritedToken = null;
+
+        $token = $this->tokenResolver->resolve($this->request, function () use ($eventable, $inheritFrom, &$inheritedToken) {
+            return $inheritedToken = $this->inheritedToken($eventable, $inheritFrom);
+        });
+
+        if ($this->identityMerger->merge($user, $token)) {
+            return;
+        }
+
+        // no identity signal and nothing inherited: the token was just generated, no visitor will ever have it
+        if (! $this->tokenResolver->hasRequestIdentity($this->request) && $token !== $inheritedToken) {
+            return;
+        }
+
+        // the visitor's first RecordVisitJob is still queued — link it once that has run
+        IdentifyVisitorJob::dispatch(
+            $user instanceof Model ? $user->getMorphClass() : $user::class,
+            $user->getAuthIdentifier(),
+            $token,
+        )
+            ->onConnection(config('visits.queue.connection'))
+            ->onQueue(config('visits.queue.queue'));
+    }
+
+    /** token of the visitor of $eventable's latest $inheritFrom event, for a request without its own identity */
+    private function inheritedToken(?Model $eventable, ?string $inheritFrom): ?string
+    {
+        if (! $inheritFrom || ! $eventable || ! method_exists($eventable, 'latestVisitEvent')) {
+            return null;
+        }
+
+        return $eventable->latestVisitEvent($inheritFrom)->first()?->visitor?->token;
     }
 
     /**

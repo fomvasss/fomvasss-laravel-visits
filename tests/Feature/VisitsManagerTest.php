@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Fomvasss\Visits\Tests\Feature;
 
 use Fomvasss\Visits\Facades\Visits;
+use Fomvasss\Visits\Jobs\IdentifyVisitorJob;
 use Fomvasss\Visits\Jobs\RecordVisitJob;
 use Fomvasss\Visits\Models\Event;
 use Fomvasss\Visits\Models\Session;
 use Fomvasss\Visits\Models\Visitor;
+use Fomvasss\Visits\Support\VisitorIdentityMerger;
 use Fomvasss\Visits\Tests\Fixtures\TestOrder;
 use Fomvasss\Visits\Tests\Fixtures\TestUser;
 use Fomvasss\Visits\Tests\TestCase;
@@ -178,13 +180,73 @@ class VisitsManagerTest extends TestCase
         $this->assertSame((string) $user->id, $visitor->user_id);
     }
 
-    public function test_identify_does_nothing_when_no_visitor_matches_the_current_token(): void
+    public function test_identify_does_nothing_when_the_request_has_no_identity(): void
     {
+        Queue::fake();
         $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
 
         Visits::identify($user);
 
         $this->assertSame(0, Visitor::withBots()->count());
+        Queue::assertNotPushed(IdentifyVisitorJob::class);
+    }
+
+    public function test_identify_queues_the_link_when_the_visitor_is_not_written_yet(): void
+    {
+        // a guest checking out seconds after landing: the visitor's first RecordVisitJob is still queued
+        Queue::fake();
+        $token = '55555555-5555-5555-5555-555555555555';
+        $request = Request::create('https://example.test/checkout', 'POST');
+        $request->headers->set('X-Visitor-Id', $token);
+        $this->app->instance(Request::class, $request);
+        $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
+
+        Visits::identify($user);
+
+        Queue::assertPushed(IdentifyVisitorJob::class, fn ($job) => $job->token === $token
+            && $job->userType === TestUser::class
+            && (string) $job->userId === (string) $user->id);
+    }
+
+    public function test_queued_identify_links_the_visitor_once_it_exists(): void
+    {
+        $token = '66666666-6666-6666-6666-666666666666';
+        $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
+        $visitor = Visitor::factory()->create(['token' => $token, 'user_type' => null, 'user_id' => null]);
+
+        (new IdentifyVisitorJob(TestUser::class, $user->id, $token))->handle(app(VisitorIdentityMerger::class));
+
+        $visitor->refresh();
+        $this->assertSame(TestUser::class, $visitor->user_type);
+        $this->assertSame((string) $user->id, $visitor->user_id);
+    }
+
+    public function test_queued_identify_is_released_while_the_visitor_is_missing(): void
+    {
+        $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
+        $job = (new IdentifyVisitorJob(TestUser::class, $user->id, '77777777-7777-7777-7777-777777777777'))->withFakeQueueInteractions();
+
+        $job->handle(app(VisitorIdentityMerger::class));
+
+        $job->assertReleased(15);
+    }
+
+    public function test_identify_inherits_the_visitor_when_the_request_has_no_identity(): void
+    {
+        // API checkout of a frontend that sends no X-Visitor-Id: link the visitor of the cart
+        $order = TestOrder::create(['title' => 'Order #1']);
+        $visitor = Visitor::factory()->create(['user_type' => null, 'user_id' => null]);
+        $session = Session::factory()->create(['visitor_id' => $visitor->id]);
+        Event::factory()->create([
+            'session_id' => $session->id, 'visitor_id' => $visitor->id,
+            'type' => Event::TYPE_ACTION, 'name' => 'cart.created',
+            'eventable_type' => TestOrder::class, 'eventable_id' => $order->id,
+        ]);
+        $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
+
+        Visits::identify($user, $order, 'cart.created');
+
+        $this->assertSame((string) $user->id, $visitor->refresh()->user_id);
     }
 
     public function test_whoami_uses_the_current_request_by_default(): void

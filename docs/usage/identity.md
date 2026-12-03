@@ -48,6 +48,14 @@ $user = User::firstOrCreate(['email' => $request->email]);
 Visits::identify($user);
 ```
 
+The visitor's row may not exist yet — a guest who checks out seconds after landing, while the first `RecordVisitJob` is still in the queue, or a queue that lags behind during a deploy. `identify()` then queues the link itself (`IdentifyVisitorJob`, same connection and queue as the visits) instead of doing nothing; the job retries a few times until the row appears. It is queued only when the request carries an identity signal (cookie or `X-Visitor-Id`) — a freshly generated token belongs to no visitor and never will.
+
+A request without its own identity can link the visitor of an earlier event of the same model, like [`track()`'s `inheritFrom`](custom-events.md) — an API checkout of a frontend that sends no `X-Visitor-Id`, where the cart was tracked before:
+
+```php
+Visits::identify($user, $order, inheritFrom: 'cart.created');
+```
+
 Don't dispatch a fake `Login` event for this. Other `Login` listeners (sign-in notifications, fraud checks, counters) would treat a form submission as an authentication. The reverse holds too: when a real authentication happens without `Auth::login()` — a Sanctum token issued after checking a password or an OTP — dispatching `Login` yourself is accurate and links the visitor:
 
 ```php

@@ -20,10 +20,13 @@ use Illuminate\Database\Eloquent\Model;
  */
 class VisitorIdentityMerger
 {
-    public function merge(Authenticatable $user, string $token): void
+    /**
+     * @return bool false when no visitor has $token yet — its first RecordVisitJob may still be queued
+     */
+    public function merge(Authenticatable $user, string $token): bool
     {
         if (! config('visits.enabled', true)) {
-            return;
+            return true;
         }
 
         $visitorClass = ModelResolver::visitor();
@@ -33,7 +36,7 @@ class VisitorIdentityMerger
             ->first();
 
         if (! $visitor) {
-            return;
+            return false;
         }
 
         // getMorphClass() (not ::class) — respects the host's Relation::morphMap() alias when
@@ -62,5 +65,7 @@ class VisitorIdentityMerger
                 'user_type' => $userType,
                 'user_id' => $user->getAuthIdentifier(),
             ]);
+
+        return true;
     }
 }

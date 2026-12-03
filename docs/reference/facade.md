@@ -5,7 +5,7 @@
 | Method | Returns | Description |
 |---|---|---|
 | `track(string $name, ?Model $eventable = null, ?array $meta = null, ?string $inheritFrom = null)` | `void` | Record an `action` event for the current request's visitor. Queues the visitor cookie and dispatches `RecordVisitJob`. No-op when `visits.enabled` is `false` |
-| `identify(Authenticatable $user)` | `void` | Link the current request's visitor to `$user` and fire `VisitorIdentified` — the `Login` merge without a login. No-op when disabled or when no visitor row exists yet for the id |
+| `identify(Authenticatable $user, ?Model $eventable = null, ?string $inheritFrom = null)` | `void` | Link the current request's visitor to `$user` and fire `VisitorIdentified` — the `Login` merge without a login. Queued (`IdentifyVisitorJob`) when the visitor row doesn't exist yet; `$inheritFrom` as in `track()`. No-op when disabled or when the request has no identity and nothing is inherited |
 | `attributionFor(Model $model, ?string $event = null)` | `?array` | Attribution snapshot of `$model`'s first conversion with `$event` (any when `null`) — the array the `StoresVisitAttribution` listener stores. Not saved. `null` without `HasVisits`, without such a conversion, or when its session/visitor was pruned |
 | `whoami(?Request $request = null, ?string $ip = null)` | `array` | Detection snapshot (IP, visitor id, User-Agent, bot, device, geo, locale, referrer, tracking params) for `$request` or the current request; `$ip` overrides the IP used for geo. Writes nothing. Works when disabled |
 
@@ -31,9 +31,10 @@ See [Custom events & conversions](../usage/custom-events.md).
 
 ```php
 Visits::identify($user);
+Visits::identify($user, $order, inheritFrom: 'cart.created');
 ```
 
-Resolves the current visitor id like every entry point, then updates `visit_visitors.user_type`/`user_id` and, if the visitor's open session (within `session_timeout_minutes`) has no user yet, the session too. See [Visitor identity](../usage/identity.md#identifying-without-a-login).
+Resolves the current visitor id like every entry point (with `$inheritFrom`, a request without its own identity takes the visitor of `$eventable`'s latest such event), then updates `visit_visitors.user_type`/`user_id` and, if the visitor's open session (within `session_timeout_minutes`) has no user yet, the session too. When no visitor row has the id yet — its first `RecordVisitJob` still queued — the link goes to the visits queue as `IdentifyVisitorJob` (since 0.16.0), retried until the row appears. See [Visitor identity](../usage/identity.md#identifying-without-a-login).
 
 ## `attributionFor()`
 

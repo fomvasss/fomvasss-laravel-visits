@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-03
+
+### Added
+- `Visits::identify($user, $eventable, $inheritFrom)` — the same inheritance as `track()`: a request without its own identity (an API checkout of a frontend that sends no `X-Visitor-Id`) links the visitor of the model's earlier event
+
+### Fixed
+- `Visits::identify()` did nothing when the visitor's row didn't exist yet — a guest checking out seconds after landing, while the first `RecordVisitJob` was still queued, stayed unlinked from the user it was matched to. The link is now queued (`IdentifyVisitorJob` on the visits connection and queue, retried until the row appears) when the request carries an identity signal
+
 ## [0.15.0] - 2026-12-03
 
 ### Added
