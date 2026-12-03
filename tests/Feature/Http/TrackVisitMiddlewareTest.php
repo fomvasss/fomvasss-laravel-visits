@@ -59,6 +59,28 @@ class TrackVisitMiddlewareTest extends TestCase
         Queue::assertNotPushed(RecordVisitJob::class);
     }
 
+    public function test_requests_made_by_the_page_itself_are_not_page_views(): void
+    {
+        Queue::fake();
+
+        $this->get('/test-page', ['Sec-Fetch-Dest' => 'empty', 'Sec-Fetch-Mode' => 'cors'])->assertOk(); // fetch()
+        $this->get('/test-page', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk(); // jQuery $.ajax
+        $this->getJson('/test-page')->assertOk();
+        $this->get('/test-page', ['Accept' => '*/*'])->assertOk(); // fetch() over plain HTTP, without Sec-Fetch-*
+
+        Queue::assertNotPushed(RecordVisitJob::class);
+    }
+
+    public function test_document_navigation_is_tracked(): void
+    {
+        Queue::fake();
+
+        $this->get('/test-page', ['Sec-Fetch-Dest' => 'document', 'Sec-Fetch-Mode' => 'navigate'])->assertOk();
+        $this->get('/test-page', ['Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'])->assertOk();
+
+        Queue::assertPushed(RecordVisitJob::class, 2);
+    }
+
     public function test_excluded_paths_are_not_tracked(): void
     {
         Queue::fake();

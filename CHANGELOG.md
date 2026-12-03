@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-02
+
+### Fixed
+- `TrackVisit` recorded requests the page makes itself — a `fetch()` for a CSRF token, an AJAX cart widget — as page views, with the page as their referrer and the endpoint as the landing page. On a page served from a full-page cache such a request also raced the JS beacon to create the visitor, and the cookie could end up pointing to a different visitor than the beacon's, so a later order lost the campaign the beacon recorded. Only document loads are tracked now: `Sec-Fetch-Dest` `document`/`iframe`/`frame`, or — without that header, which browsers send only to secure origins — a non-XHR request with `text/html` in `Accept`. A client sending `Accept: */*` (curl by default) is no longer tracked by `TrackVisit` over plain HTTP
+
 ## [0.14.0] - 2026-12-02
 
 ### Added

@@ -17,6 +17,7 @@ With `auto_track = true` (the default) `TrackVisit` is appended to the `web` mid
 
 - `visits.enabled` is `true`
 - the method is `GET`
+- it is the browser loading a page, not a request the page makes itself: with a `Sec-Fetch-Dest` header (current browsers send it to HTTPS and localhost) only `document`, `iframe` and `frame` count; without it, a request that asks for HTML (`Accept: text/html`) and is not XHR (`X-Requested-With`). A `fetch()` for a CSRF token or a cart widget is not a visit of that URL
 - the path is not the package's own dashboard (`dashboard.path` and everything below it) or the whoami endpoint (`whoami.path`)
 - the path matches none of `exclude_paths`
 - consent is given, if `consent.require_consent` is on ([Consent](consent.md))

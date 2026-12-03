@@ -53,7 +53,7 @@ class TrackVisit
 
     private function shouldTrack(Request $request): bool
     {
-        if (! config('visits.enabled', true) || ! $request->isMethod('GET')) {
+        if (! config('visits.enabled', true) || ! $request->isMethod('GET') || ! $this->isPageLoad($request)) {
             return false;
         }
 
@@ -72,6 +72,25 @@ class TrackVisit
         }
 
         return true;
+    }
+
+    /**
+     * A page view is the browser loading a document, not a request the page makes itself: a fetch()
+     * for a CSRF token or the cart widget is not a visit of that URL, and recording it opens a
+     * session with the page as its "referrer" and the endpoint as its landing page — and, on a page
+     * served from a full-page cache, races the JS beacon to create the visitor, so the cookie can
+     * end up pointing to a different visitor than the beacon's. Sec-Fetch-Dest tells it apart, but
+     * browsers send it only to secure origins (HTTPS, localhost); without it a page load is a
+     * non-XHR request that asks for HTML — a navigation sends `Accept: text/html,...`, fetch() and
+     * most XHR send `*` + `/` + `*`.
+     */
+    private function isPageLoad(Request $request): bool
+    {
+        if ($dest = $request->headers->get('Sec-Fetch-Dest')) {
+            return in_array($dest, ['document', 'iframe', 'frame'], true);
+        }
+
+        return ! $request->ajax() && str_contains((string) $request->headers->get('Accept'), 'text/html');
     }
 
     /**
