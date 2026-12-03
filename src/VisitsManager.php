@@ -16,6 +16,7 @@ use Fomvasss\Visits\Support\VisitorIdentityMerger;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 
 /**
@@ -28,6 +29,9 @@ use Illuminate\Support\Facades\Cookie;
  */
 class VisitsManager
 {
+    /** how long track() remembers an eventable's visitor for inheritFrom — the stored event covers it after that */
+    private const EVENTABLE_TOKEN_TTL = 60 * 60 * 24;
+
     public function __construct(
         private readonly Request $request,
         private readonly TokenResolver $tokenResolver,
@@ -57,6 +61,12 @@ class VisitsManager
         $token = $this->tokenResolver->resolve($this->request, function () use ($eventable, $inheritFrom, &$inheritedToken) {
             return $inheritedToken = $this->inheritedToken($eventable, $inheritFrom);
         });
+
+        // remembered right away, not only through the queued event: a later inheritFrom (the
+        // checkout of this cart a second later) must find the visitor even before RecordVisitJob ran
+        if ($eventable) {
+            Cache::put($this->eventableTokenKey($eventable, $name), $token, self::EVENTABLE_TOKEN_TTL);
+        }
 
         // the calling route may not have gone through TrackVisit (e.g. a POST-only checkout
         // route, which the middleware never tracks) — queue the cookie here too so a
@@ -130,11 +140,22 @@ class VisitsManager
     /** token of the visitor of $eventable's latest $inheritFrom event, for a request without its own identity */
     private function inheritedToken(?Model $eventable, ?string $inheritFrom): ?string
     {
-        if (! $inheritFrom || ! $eventable || ! method_exists($eventable, 'latestVisitEvent')) {
+        if (! $inheritFrom || ! $eventable) {
             return null;
         }
 
+        $cached = Cache::get($this->eventableTokenKey($eventable, $inheritFrom));
+
+        if (is_string($cached) || ! method_exists($eventable, 'latestVisitEvent')) {
+            return $cached;
+        }
+
         return $eventable->latestVisitEvent($inheritFrom)->first()?->visitor?->token;
+    }
+
+    private function eventableTokenKey(Model $eventable, string $name): string
+    {
+        return 'visits:eventable-token:' . $eventable->getMorphClass() . ':' . $eventable->getKey() . ':' . $name;
     }
 
     /**

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-03
+
+### Fixed
+- `inheritFrom` (in `track()` and `identify()`) found nothing while the earlier event was still in the queue: an API checkout a second after the cart was created, from a client that sends no visitor id, went to a new anonymous visitor and the customer stayed unlinked. `track()` now remembers the visitor id of its model and event name in the cache for a day, and `inheritFrom` reads it before looking up stored events
+
 ## [0.16.0] - 2026-12-03
 
 ### Added

@@ -231,6 +231,26 @@ class VisitsManagerTest extends TestCase
         $job->assertReleased(15);
     }
 
+    public function test_inherit_from_finds_the_visitor_before_its_event_is_written(): void
+    {
+        // API checkout a second after the cart was created: cart.created is still in the queue
+        Queue::fake();
+        $order = TestOrder::create(['title' => 'Order #1']);
+
+        Visits::track('cart.created', $order);
+        $cartToken = Queue::pushed(RecordVisitJob::class)->first()->payload->token;
+
+        Visits::track('order.placed', $order, inheritFrom: 'cart.created');
+
+        $this->assertSame(0, Event::withBots()->count());
+        Queue::assertPushed(RecordVisitJob::class, fn ($job) => $job->payload->name === 'order.placed' && $job->payload->token === $cartToken);
+
+        $user = TestUser::create(['name' => 'Guest', 'email' => 'guest@example.test']);
+        Visits::identify($user, $order, 'cart.created');
+
+        Queue::assertPushed(IdentifyVisitorJob::class, fn ($job) => $job->token === $cartToken);
+    }
+
     public function test_identify_inherits_the_visitor_when_the_request_has_no_identity(): void
     {
         // API checkout of a frontend that sends no X-Visitor-Id: link the visitor of the cart
