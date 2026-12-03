@@ -203,6 +203,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Internal Hosts
+    |--------------------------------------------------------------------------
+    |
+    | A referrer from one of these hosts is navigation inside your own site,
+    | not a source the visitor came from: it is not stored as the referrer and
+    | the session falls back to the visitor's first touch. The host of the
+    | request and of the reported page are always internal; list the others —
+    | a frontend on another origin calling this backend's API, sibling
+    | domains of the same shop. Compared without "www.", case-insensitive:
+    | ['shop.example.com', 'example.com'].
+    |
+    */
+
+    'internal_hosts' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tracking Params (UTM / ref / extra_params)
     |--------------------------------------------------------------------------
     |

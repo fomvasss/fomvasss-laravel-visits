@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-03
+
+### Added
+- `visits.internal_hosts` — hosts whose referrer is navigation inside your own site, e.g. a frontend on another origin that calls this backend's API
+
+### Changed
+- A referrer from the site's own host — the host of the request, of the page reported by the JS beacon, or listed in `visits.internal_hosts` — is no longer stored. A session opened by a click inside the site after the session timeout recorded the site itself as the referrer (`referrer_host` = your domain), and an order placed in it was attributed to your own domain instead of falling back to the visitor's first touch
+
 ## [0.14.1] - 2026-12-02
 
 ### Fixed

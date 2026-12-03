@@ -145,7 +145,7 @@ Either way the id is not authenticated: fine for attribution continuity, not a s
 
 ## Frontend on another origin
 
-Two things beyond the API-only setup, or the beacon talks to the wrong host or gets blocked:
+Three things beyond the API-only setup, or the beacon talks to the wrong host, gets blocked or records the frontend as the referrer:
 
 1. **`endpoint` must be absolute.** The default `/visits/collect` is relative to the page:
 
@@ -167,6 +167,8 @@ Two things beyond the API-only setup, or the beacon talks to the wrong host or g
    `X-CSRF-TOKEN` is needed only if the SPA page has a `csrf-token` meta tag — the beacon sends the header whenever it finds one.
 
 A cookie set by the API is useless to a page on another origin, and `visits.js` fetches with `credentials: 'same-origin'`, so it doesn't try — identity rests on `localStorage` and `X-Visitor-Id`.
+
+3. **The frontend's host in `visits.internal_hosts`.** Every API call from its pages carries one of them as `Referer`; without the entry a session opened by such a call would record the frontend itself as where the visitor came from.
 
 Separately, `visits.collect.allowed_origins` (default `null`) lets the server reject requests whose `Origin` (or `Referer` scheme and host) is not listed:
 

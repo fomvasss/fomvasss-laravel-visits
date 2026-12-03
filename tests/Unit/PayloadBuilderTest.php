@@ -173,4 +173,47 @@ class PayloadBuilderTest extends TestCase
             Relation::morphMap([], false);
         }
     }
+
+    public function test_referrer_from_the_sites_own_host_is_dropped(): void
+    {
+        $request = Request::create('https://example.test/cart', 'GET');
+        $request->headers->set('referer', 'https://www.example.test/catalog?page=2');
+
+        $payload = $this->builder()->build($request, 'tok123', Event::TYPE_PAGE_VIEW);
+
+        $this->assertNull($payload->referrer);
+        $this->assertNull($payload->searchTerm);
+    }
+
+    public function test_referrer_from_the_reported_pages_host_is_dropped(): void
+    {
+        $request = Request::create('https://api.example.test/visits/collect', 'POST');
+
+        $payload = $this->builder()->build($request, 'tok123', Event::TYPE_PAGE_VIEW, url: 'https://shop.example.test/cart', referrer: 'https://shop.example.test/catalog');
+
+        $this->assertNull($payload->referrer);
+    }
+
+    public function test_referrer_from_a_configured_internal_host_is_dropped(): void
+    {
+        // a frontend on another origin calling the API: its pages are the Referer of every API call
+        config(['visits.internal_hosts' => ['Shop.Example.test']]);
+        $request = Request::create('https://api.example.test/api/cart/checkout', 'POST');
+        $request->headers->set('referer', 'https://www.shop.example.test/');
+
+        $payload = $this->builder()->build($request, 'tok123', Event::TYPE_ACTION, name: 'order.placed');
+
+        $this->assertNull($payload->referrer);
+    }
+
+    public function test_external_referrer_is_kept(): void
+    {
+        config(['visits.internal_hosts' => ['shop.example.test']]);
+        $request = Request::create('https://example.test/', 'GET');
+        $request->headers->set('referer', 'https://www.google.com/search?q=shoes');
+
+        $payload = $this->builder()->build($request, 'tok123', Event::TYPE_PAGE_VIEW);
+
+        $this->assertSame('https://www.google.com/search?q=shoes', $payload->referrer);
+    }
 }

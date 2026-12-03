@@ -48,6 +48,12 @@ class PayloadBuilder
             $query = array_merge($request->query(), $pageQuery);
         }
 
+        // a click from the site's own pages (or from a configured frontend of the same app) is
+        // navigation, not a source the visitor came from
+        if ($referrer && $this->isInternalReferrer($referrer, $url ?? $request->fullUrl(), $request)) {
+            $referrer = null;
+        }
+
         return new VisitPayload(
             token: $token,
             type: $type,
@@ -78,5 +84,31 @@ class PayloadBuilder
             recordEvent: $recordEvent,
             inherited: $inherited,
         );
+    }
+
+    private function isInternalReferrer(string $referrer, string $url, Request $request): bool
+    {
+        $host = $this->normalizeHost(parse_url($referrer, PHP_URL_HOST));
+
+        if ($host === null) {
+            return false;
+        }
+
+        $internal = array_map(fn ($value) => $this->normalizeHost((string) $value), (array) config('visits.internal_hosts', []));
+        $internal[] = $this->normalizeHost($request->getHost());
+        $internal[] = $this->normalizeHost(parse_url($url, PHP_URL_HOST));
+
+        return in_array($host, $internal, true);
+    }
+
+    private function normalizeHost(mixed $host): ?string
+    {
+        if (! is_string($host) || $host === '') {
+            return null;
+        }
+
+        $host = strtolower($host);
+
+        return str_starts_with($host, 'www.') ? substr($host, 4) : $host;
     }
 }

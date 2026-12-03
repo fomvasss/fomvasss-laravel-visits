@@ -113,6 +113,15 @@ Order::whereNull('attribution')->each(function (Order $order) {
 
 `Referer` is stored as `referrer_url` / `referrer_host` on the session and `first_referrer_url` / `first_referrer_host` on the visitor, cut to the column length (2048 and 255 characters). On the dashboard the referrer host is a breakdown dimension.
 
+A referrer from your own site is navigation, not a source, and is not stored: the host of the request, the host of the page the JS beacon reports, and every host in `visits.internal_hosts` (compared without `www.`, case-insensitive). A new session opened by a click inside the site — after the session timeout — then falls back to the visitor's first touch instead of showing your own domain as where the visitor came from.
+
+List the hosts that are yours but not the request's: a frontend on another origin calling this backend's API (its pages are the `Referer` of every API call), sibling domains of the same shop:
+
+```php
+// config/visits.php
+'internal_hosts' => ['shop.example.com'],
+```
+
 ## Search keywords
 
 When the referrer's host contains a key of `visits.search_engines`, the keyword is read from that query parameter of the referrer URL into `search_term` — first touch on the visitor, last touch on the session (a new session without a keyword inherits the visitor's).
