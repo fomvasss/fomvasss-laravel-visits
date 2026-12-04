@@ -84,6 +84,6 @@
     </div>
 
     <div class="mt-4">
-        {{ $sessions->links() }}
+        {{ $sessions->links('pagination::simple-tailwind') }}
     </div>
 @endsection

@@ -82,6 +82,6 @@
     </div>
 
     <div class="mt-4">
-        {{ $visitors->links() }}
+        {{ $visitors->links('pagination::simple-tailwind') }}
     </div>
 @endsection

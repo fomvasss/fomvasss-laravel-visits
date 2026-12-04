@@ -8,7 +8,9 @@
             What this tracker sees about the current request — nothing here is written to the
             database or set as a cookie.
         </div>
-        <a href="{{ route('visits.whoami') }}" class="text-xs text-blue-600 dark:text-blue-400 font-mono">{{ route('visits.whoami') }}</a>
+        @if(\Illuminate\Support\Facades\Route::has('visits.whoami'))
+            <a href="{{ route('visits.whoami') }}" class="text-xs text-blue-600 dark:text-blue-400 font-mono">{{ route('visits.whoami') }}</a>
+        @endif
     </div>
 
     <form method="GET" class="flex flex-wrap items-end gap-3 mb-6 text-xs">
