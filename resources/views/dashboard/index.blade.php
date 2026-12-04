@@ -174,7 +174,7 @@
 
                     const map = L.map('visits-map').setView([20, 0], 2);
 
-                    L.tileLayer(@js(config('visits.dashboard.map_tile_url')), {
+                    L.tileLayer({{ \Illuminate\Support\Js::from(config('visits.dashboard.map_tile_url')) }}, {
                         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
                         maxZoom: 18,
                     }).addTo(map);

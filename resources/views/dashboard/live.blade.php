@@ -44,11 +44,11 @@
         <script>
             (function () {
                 const accent = document.documentElement.classList.contains('dark') ? '#3987e5' : '#2a78d6';
-                const transport = @js(config('visits.live.transport', 'poll'));
-                const feedUrl = @js(route('visits.live.feed'));
-                const sessionUrlTemplate = @js(route('visits.show', ['id' => '__ID__']));
-                const streamUrl = @js(route('visits.live.stream'));
-                const pollIntervalMs = @js((int) config('visits.live.poll_interval_ms', 10000));
+                const transport = {{ \Illuminate\Support\Js::from(config('visits.live.transport', 'poll')) }};
+                const feedUrl = {{ \Illuminate\Support\Js::from(route('visits.live.feed')) }};
+                const sessionUrlTemplate = {{ \Illuminate\Support\Js::from(route('visits.show', ['id' => '__ID__'])) }};
+                const streamUrl = {{ \Illuminate\Support\Js::from(route('visits.live.stream')) }};
+                const pollIntervalMs = {{ \Illuminate\Support\Js::from((int) config('visits.live.poll_interval_ms', 10000)) }};
                 const statusEl = document.getElementById('visits-live-status');
                 const logEl = document.getElementById('visits-live-log');
                 const logLimit = 25;
@@ -92,7 +92,7 @@
 
                 const map = L.map('visits-live-map').setView([20, 0], 2);
 
-                L.tileLayer(@js(config('visits.dashboard.map_tile_url')), {
+                L.tileLayer({{ \Illuminate\Support\Js::from(config('visits.dashboard.map_tile_url')) }}, {
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
                     maxZoom: 18,
                 }).addTo(map);
